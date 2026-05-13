@@ -1,0 +1,12 @@
+README.md
+main.py
+setup.py
+pdf_redact.egg-info/PKG-INFO
+pdf_redact.egg-info/SOURCES.txt
+pdf_redact.egg-info/dependency_links.txt
+pdf_redact.egg-info/entry_points.txt
+pdf_redact.egg-info/requires.txt
+pdf_redact.egg-info/top_level.txt
+src/__init__.py
+src/detector.py
+src/engine.py
