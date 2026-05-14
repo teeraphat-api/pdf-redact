@@ -13,17 +13,31 @@ A professional, modular PDF redaction and processing toolkit. Designed to handle
 
 ## Prerequisites
 
-- Python 3.12+
-- Tesseract OCR (`sudo apt install tesseract-ocr tesseract-ocr-tha`)
+For a fresh Linux system (Ubuntu/Debian), install the necessary system dependencies:
+
+```bash
+# Update package list and install Python 3, venv, and pip
+sudo apt update
+sudo apt install python3 python3-venv python3-pip
+
+# Install Tesseract OCR (required for the --ocr feature)
+sudo apt install tesseract-ocr tesseract-ocr-tha
+```
 
 ## Setup
 
-1. **Clone the repository** (if not already done).
-2. **Create a virtual environment**:
+1. **Clone the repository**:
 ```bash
-python -m venv .venv
+git clone <your-repo-url>
+cd pdf-redact
+```
+
+2. **Create a virtual environment** (using `python3`):
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 ```
+
 3. **Install dependencies**:
 ```bash
 pip install -r requirements.txt

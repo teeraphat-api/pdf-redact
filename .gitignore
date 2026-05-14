@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 src/__pycache__/
 *.old
+*.egg-info/
+build/
+dist/
