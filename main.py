@@ -42,10 +42,10 @@ def main():
     parser.add_argument("-o", "--output", help="Path to output file", default=None)
     parser.add_argument("-k", "--keep", help="Path to JSON file containing strings to keep", default=None)
     parser.add_argument("-kl", "--keep-list", help="Comma-separated list of strings to keep", default=None)
-    parser.add_argument("--ocr", action="store_true", help="Force OCR processing")
     parser.add_argument("--join", action="store_true", help="Join all input PDFs into a single output file")
-    parser.add_argument("--redact-all", action="store_true", help="Redact all transaction lines except those in the keep list (Privacy Mode)")
-    
+    parser.add_argument("-t", "--redact-transactions", action="store_true", help="Redact lines that look like financial transactions, except keep list items")
+    parser.add_argument("-p", "--password", help="Password for encrypted PDF files", default=None)
+
     # Internal flag for subprocess isolation
     parser.add_argument("--internal-process-page", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--input-file", help=argparse.SUPPRESS)
@@ -53,6 +53,17 @@ def main():
     parser.add_argument("--output-file", help=argparse.SUPPRESS)
 
     args = parser.parse_args()
+
+    def open_pdf(fitz, path, password=None):
+        doc = fitz.open(path)
+        if doc.is_encrypted:
+            if not password:
+                print(f"Error: '{path}' is password-protected. Use -p/--password.")
+                sys.exit(1)
+            if not doc.authenticate(password):
+                print(f"Error: Wrong password for '{path}'.")
+                sys.exit(1)
+        return doc
 
     # --- INTERNAL SUBPROCESS MODE ---
     if args.internal_process_page:
@@ -64,17 +75,17 @@ def main():
         if args.keep_list:
             cli_items = [item.strip() for item in args.keep_list.split(",") if item.strip()]
             keep_list.extend(cli_items)
-            
+
         detector = PIIDetector(keep_list=keep_list)
-        
-        src_doc = fitz.open(args.input_file)
+
+        src_doc = open_pdf(fitz, args.input_file, args.password)
         temp_doc = fitz.open()
         temp_doc.insert_pdf(src_doc, from_page=args.page_num, to_page=args.page_num)
         src_doc.close()
         
         engine = PDFEngine(detector=detector)
         engine.doc = temp_doc
-        engine.redact_page(0, use_ocr=args.ocr, inverse=args.redact_all)
+        engine.redact_page(0, use_ocr=True, inverse=args.redact_transactions)
         engine.sanitize_and_save(args.output_file)
         sys.exit(0)
 
@@ -100,15 +111,15 @@ def main():
             page_counter = 0
             
             for input_path in input_files:
-                doc = fitz.open(input_path)
+                doc = open_pdf(fitz, input_path, args.password)
                 num_pages = len(doc)
                 doc.close()
-                
+
                 print(f"Processing {input_path} ({num_pages} pages)...")
                 for i in range(num_pages):
                     print(f"  Page {i+1}/{num_pages}...")
                     page_filename = os.path.join(temp_dir, f"page_{page_counter:04d}.pdf")
-                    
+
                     cmd = [
                         sys.executable, sys.argv[0],
                         "--internal-process-page",
@@ -118,12 +129,12 @@ def main():
                     ]
                     if args.keep: cmd += ["--keep", args.keep]
                     if args.keep_list: cmd += ["--keep-list", args.keep_list]
-                    if args.ocr: cmd += ["--ocr"]
-                    if args.redact_all: cmd += ["--redact-all"]
-                    
+                    if args.redact_transactions: cmd += ["--redact-transactions"]
+                    if args.password: cmd += ["--password", args.password]
+
                     env = os.environ.copy()
                     env["MALLOC_CHECK_"] = "0"
-                    
+
                     result = subprocess.run(cmd, capture_output=True, text=True, env=env)
                     if result.returncode == 0:
                         all_page_files.append(page_filename)
@@ -151,10 +162,10 @@ def main():
                     output_path = os.path.join(dir_path, f"{filename}_processed{ext}")
 
                 print(f"Processing {input_path} isolated...")
-                doc = fitz.open(input_path)
+                doc = open_pdf(fitz, input_path, args.password)
                 num_pages = len(doc)
                 doc.close()
-                
+
                 temp_page_files = []
                 for i in range(num_pages):
                     page_filename = os.path.join(temp_dir, f"batch_page_{i:04d}.pdf")
@@ -167,8 +178,8 @@ def main():
                     ]
                     if args.keep: cmd += ["--keep", args.keep]
                     if args.keep_list: cmd += ["--keep-list", args.keep_list]
-                    if args.ocr: cmd += ["--ocr"]
-                    if args.redact_all: cmd += ["--redact-all"]
+                    if args.redact_transactions: cmd += ["--redact-transactions"]
+                    if args.password: cmd += ["--password", args.password]
                     
                     env = os.environ.copy()
                     env["MALLOC_CHECK_"] = "0"

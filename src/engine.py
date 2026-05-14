@@ -63,20 +63,19 @@ class PDFEngine:
     def redact_page(self, page_num, use_ocr=False, inverse=False):
         fitz = get_fitz()
         page = self.doc[page_num]
-        TOLERANCE = 8 # Slightly larger tolerance for better row grouping
+        TOLERANCE = 8
         all_rows_data = defaultdict(lambda: {"text": "", "items": []})
-        
-        # 1. Gather text
+
+        # 1. Gather words into y_key buckets (used for PII detection on personal section)
         words = page.get_text("words")
         for w in words:
             y_key = int(w[1] / TOLERANCE) * TOLERANCE
             all_rows_data[y_key]["text"] += " " + w[4]
             all_rows_data[y_key]["items"].append({"rect": fitz.Rect(w[:4]), "text": w[4]})
-            
+
         if use_ocr:
             Image, pytesseract = get_ocr()
             if Image and pytesseract:
-                # Use 150 DPI (Matrix 2.08) for better coordinate accuracy
                 mat = fitz.Matrix(2.0, 2.0)
                 pix = page.get_pixmap(matrix=mat)
                 img = Image.open(io.BytesIO(pix.tobytes("png")))
@@ -84,7 +83,6 @@ class PDFEngine:
                 for i in range(len(ocr_data['text'])):
                     text = ocr_data['text'][i].strip()
                     if text:
-                        # Scale coordinates back to PDF space
                         x = ocr_data['left'][i] / 2.0
                         y = ocr_data['top'][i] / 2.0
                         w_px = ocr_data['width'][i] / 2.0
@@ -98,35 +96,64 @@ class PDFEngine:
                 del pix
                 gc.collect()
 
-        # 2. Process Rows
+        # 2. Build native lines once — used by both transaction and PII passes.
+        #    PyMuPDF groups words into lines correctly, avoiding bucket boundary splits.
+        word_rects = [(fitz.Rect(w[:4]), w[4]) for w in words]
+
+        native_lines = []
+        for block in page.get_text("dict").get("blocks", []):
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                native_lines.append({"bbox": line["bbox"], "items": [], "text": ""})
+
+        for (rect, text) in word_rects:
+            y_mid = (rect.y0 + rect.y1) / 2
+            for nl in native_lines:
+                if nl["bbox"][1] - 1 <= y_mid <= nl["bbox"][3] + 1:
+                    nl["items"].append({"rect": rect, "text": text})
+                    nl["text"] += " " + text
+                    break
+
+        # Which y_keys belong to a kept native line — used by PII pass to skip
+        # buckets that split off from a kept row (e.g. amount column lands in
+        # a different bucket than the merchant name).
+        preserved_y_keys = set()
+        for nl in native_lines:
+            if self.detector.is_kept(nl["text"].strip()):
+                ly0, ly1 = nl["bbox"][1], nl["bbox"][3]
+                for y_key, data in all_rows_data.items():
+                    for item in data["items"]:
+                        y_mid = (item["rect"].y0 + item["rect"].y1) / 2
+                        if ly0 - 1 <= y_mid <= ly1 + 1:
+                            preserved_y_keys.add(y_key)
+                            break
+
+        # 3. Transaction redaction (inverse mode only).
+        if inverse:
+            for nl in native_lines:
+                line_text = nl["text"].strip()
+                if not line_text:
+                    continue
+                if self.detector.is_transaction_line(line_text) and not self.detector.is_kept(line_text):
+                    blocks = self._merge_row_rects(nl["items"], spare_dates=True)
+                    for b in blocks:
+                        if not b["is_date"]:
+                            page.add_redact_annot(b["rect"], fill=(0, 0, 0))
+
+        # 4. PII redaction — whole document, skips kept rows (by native-line membership).
         for y_key in sorted(all_rows_data.keys()):
+            if y_key in preserved_y_keys:
+                continue
             data = all_rows_data[y_key]
             row_text = data["text"].strip()
-            is_preserved = self.detector.is_kept(row_text)
-            
-            # Merge items into blocks for cleaner redaction
-            blocks = self._merge_row_rects(data["items"], spare_dates=inverse)
-            
-            if inverse:
-                if self.detector.is_transaction_line(row_text) and not is_preserved:
-                    for block in blocks:
-                        if not block["is_date"]:
-                            page.add_redact_annot(block["rect"], fill=(0, 0, 0))
-            
-            if not is_preserved:
-                # Surgical PII redaction
-                pii_matches = self.detector.find_pii_matches(row_text)
-                if pii_matches:
-                    for block in blocks:
-                        # If block text contains any PII pattern
-                        block_text = page.get_text("text", clip=block["rect"]).strip()
-                        if self.detector.is_pii(block_text) or self.detector.is_pii(row_text):
-                             # To avoid over-redacting the whole row in non-inverse mode, 
-                             # we only redact blocks that actually contain sensitive bits
-                             if self.detector.is_pii(block_text):
-                                 page.add_redact_annot(block["rect"], fill=(0, 0, 0))
-                             elif inverse: # In inverse mode, we are already redacting most things
-                                 pass 
+            pii_matches = self.detector.find_pii_matches(row_text)
+            if pii_matches:
+                blocks = self._merge_row_rects(data["items"], spare_dates=False)
+                for b in blocks:
+                    block_text = page.get_text("text", clip=b["rect"]).strip()
+                    if self.detector.is_pii(block_text):
+                        page.add_redact_annot(b["rect"], fill=(0, 0, 0))
 
         page.apply_redactions(images=2)
         gc.collect()

@@ -5,10 +5,11 @@ A professional, modular PDF redaction and processing toolkit. Designed to handle
 ## Features
 
 - **Redaction**: surgical black-box coverage of sensitive text.
-- **Privacy Mode (`--redact-all`)**: Black out all transactions except for items in your "Keep List."
+- **Transaction Redaction (`-t`/`--redact-transactions`)**: Black out lines that look like financial transactions, except items in your "Keep List."
+- **Encrypted PDF Support**: Open password-protected PDFs with `-p`/`--password`.
 - **Modular PDF Joining**: Combine multiple PDF documents before processing.
 - **Incremental Processing**: Page-by-page isolation for 100% stability on large files.
-- **OCR Integration**: Tesseract support for scanned documents.
+- **OCR Integration**: Tesseract OCR runs by default for accurate text detection on all documents.
 - **System Command**: Can be installed as a local terminal command.
 
 ## Prerequisites
@@ -20,7 +21,7 @@ For a fresh Linux system (Ubuntu/Debian), install the necessary system dependenc
 sudo apt update
 sudo apt install python3 python3-venv python3-pip
 
-# Install Tesseract OCR (required for the --ocr feature)
+# Install Tesseract OCR (required)
 sudo apt install tesseract-ocr tesseract-ocr-tha
 ```
 
@@ -32,9 +33,9 @@ git clone <your-repo-url>
 cd pdf-redact
 ```
 
-2. **Create a virtual environment** (using `python3`):
+2. **Create a virtual environment** (using `python3.12`):
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
@@ -59,14 +60,24 @@ The tool now has **Smart Defaults**:
 
 ### Examples:
 
-**1. Privacy Redaction on a folder:**
+**1. Redact transactions on a folder:**
 ```bash
-pdf-redact ./inputs/ --join --redact-all --ocr -kl "Google One,GITHUB"
+pdf-redact ./inputs/ --join -t -kl "Google One,GITHUB"
 ```
 
 **2. Process specific files individually:**
 ```bash
 pdf-redact bank_statement.pdf -k keep_list.json
+```
+
+**3. Process a password-protected PDF:**
+```bash
+pdf-redact locked.pdf -p mypassword
+```
+
+**4. Redact transactions from an encrypted PDF:**
+```bash
+pdf-redact locked.pdf -p mypassword --redact-all -kl "Google One,GITHUB"
 ```
 
 ## Modular Architecture
@@ -79,5 +90,4 @@ The project is structured for future expansion:
 ## Future Plans
 - Metadata editing module.
 - PDF watermarking.
-- Password protection and encryption.
 # pdf-redact
