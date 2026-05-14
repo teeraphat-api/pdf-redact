@@ -77,7 +77,7 @@ pdf-redact locked.pdf -p mypassword
 
 **4. Redact transactions from an encrypted PDF:**
 ```bash
-pdf-redact locked.pdf -p mypassword --redact-all -kl "Google One,GITHUB"
+pdf-redact locked.pdf -p mypassword --t -kl "Google One,GITHUB"
 ```
 
 ## Modular Architecture
