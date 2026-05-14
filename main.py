@@ -42,9 +42,8 @@ def main():
     parser.add_argument("-o", "--output", help="Path to output file", default=None)
     parser.add_argument("-k", "--keep", help="Path to JSON file containing strings to keep", default=None)
     parser.add_argument("-kl", "--keep-list", help="Comma-separated list of strings to keep", default=None)
-    parser.add_argument("--ocr", action="store_true", help="Force OCR processing")
     parser.add_argument("--join", action="store_true", help="Join all input PDFs into a single output file")
-    parser.add_argument("--redact-all", action="store_true", help="Redact all transaction lines except those in the keep list (Privacy Mode)")
+    parser.add_argument("-t", "--redact-transactions", action="store_true", help="Redact lines that look like financial transactions, except keep list items")
     parser.add_argument("-p", "--password", help="Password for encrypted PDF files", default=None)
 
     # Internal flag for subprocess isolation
@@ -86,7 +85,7 @@ def main():
         
         engine = PDFEngine(detector=detector)
         engine.doc = temp_doc
-        engine.redact_page(0, use_ocr=args.ocr, inverse=args.redact_all)
+        engine.redact_page(0, use_ocr=True, inverse=args.redact_transactions)
         engine.sanitize_and_save(args.output_file)
         sys.exit(0)
 
@@ -130,13 +129,12 @@ def main():
                     ]
                     if args.keep: cmd += ["--keep", args.keep]
                     if args.keep_list: cmd += ["--keep-list", args.keep_list]
-                    if args.ocr: cmd += ["--ocr"]
-                    if args.redact_all: cmd += ["--redact-all"]
+                    if args.redact_transactions: cmd += ["--redact-transactions"]
                     if args.password: cmd += ["--password", args.password]
-                    
+
                     env = os.environ.copy()
                     env["MALLOC_CHECK_"] = "0"
-                    
+
                     result = subprocess.run(cmd, capture_output=True, text=True, env=env)
                     if result.returncode == 0:
                         all_page_files.append(page_filename)
@@ -180,8 +178,7 @@ def main():
                     ]
                     if args.keep: cmd += ["--keep", args.keep]
                     if args.keep_list: cmd += ["--keep-list", args.keep_list]
-                    if args.ocr: cmd += ["--ocr"]
-                    if args.redact_all: cmd += ["--redact-all"]
+                    if args.redact_transactions: cmd += ["--redact-transactions"]
                     if args.password: cmd += ["--password", args.password]
                     
                     env = os.environ.copy()

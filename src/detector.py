@@ -13,7 +13,8 @@ class PIIDetector:
             'ssn': r'\b\d{3}-\d{2}-\d{4}\b',
             'email': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
             # Matches header labels (Excluding Statement Date as requested)
-            'header_pii': r'(?:PAYMENT DUE DATE|TOTAL CREDIT LINE|ACCOUNT NUMBER)[\s:]+[\d,./\sA-Z]+'
+            'header_pii': r'(?:PAYMENT DUE DATE|TOTAL CREDIT LINE|ACCOUNT NUMBER)[\s:]+[\d,./\sA-Z]+',
+            'money': r'\b\d{1,3}(?:[,\s]\d{3})+(?:\.\d{2})?\b|\b\d+\.\d{2}\b'
         }
         
         # Transaction indicators
@@ -41,10 +42,10 @@ class PIIDetector:
         return False
 
     def is_transaction_line(self, text):
-        """Check if a line looks like a transaction (has date OR money)."""
+        """Check if a line looks like a transaction (has date AND money)."""
         has_date = re.search(self.transaction_patterns['date'], text)
         has_money = re.search(self.transaction_patterns['money'], text)
-        return bool(has_date or has_money)
+        return bool(has_date and has_money)
 
     def find_pii_matches(self, text):
         matches = []
