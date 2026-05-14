@@ -32,9 +32,9 @@ git clone <your-repo-url>
 cd pdf-redact
 ```
 
-2. **Create a virtual environment** (using `python3`):
+2. **Create a virtual environment** (using `python3.12`):
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
