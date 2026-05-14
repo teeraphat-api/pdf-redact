@@ -1,4 +1,7 @@
-# Technical Specification: Financial Redaction Tool (Bank Mask)
+# Agent Instructions: PDF Redact (Bank Mask)
+
+> [!IMPORTANT]
+> This document is the "Source of Truth" for any AI agent working on this repository. Always adhere to the security requirements and architectural patterns defined here.
 
 ## 1. Project Overview
 The **Bank Mask** project is a security-focused tool designed to redact sensitive information from PDF bank statements while preserving specific line items necessary for accounting. The primary goal is to ensure data privacy (PII protection) before document sharing.
@@ -41,3 +44,10 @@ The **Bank Mask** project is a security-focused tool designed to redact sensitiv
 1.  **Phase 1:** CLI tool for basic text-based PDF redaction.
 2.  **Phase 2:** Integration of OCR for scanned documents.
 3.  **Phase 3:** GUI/Web Interface for manual "check/uncheck" of rows before final export.
+
+## 6. AI Coding Standards
+*   **Type Hinting:** Always use Python 3.12+ type hints (e.g., `list[str]` instead of `List[str]`).
+*   **Docstrings:** All functions must have Google-style docstrings explaining parameters and return values.
+*   **Error Handling:** Use specific exceptions and provide meaningful error messages.
+*   **Modularization:** Keep logic separate from the CLI entry point (`main.py`).
+*   **Privacy First:** Never log sensitive data (PII) to the console or log files.
