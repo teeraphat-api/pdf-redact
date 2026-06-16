@@ -10,7 +10,7 @@ A professional, modular PDF redaction and processing toolkit. Designed to handle
 - **Modular PDF Joining**: Combine multiple PDF documents before processing.
 - **Incremental Processing**: Page-by-page isolation for 100% stability on large files.
 - **OCR Integration**: Tesseract OCR runs by default for accurate text detection on all documents.
-- **System Command**: Can be installed as a local terminal command.
+- **CLI**: Run with `python main.py` from the project root (or install as `pdf-redact`).
 
 ## Prerequisites
 
@@ -39,19 +39,29 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
-3. **Install dependencies**:
+3. **Install dependencies** (with the venv still active):
 ```bash
 pip install -r requirements.txt
 ```
 
-## Installation
+Run the tool from the project root:
 
-Make the tool available as a system command (run this once):
 ```bash
-.venv/bin/pip install -e .
+python main.py --help
 ```
 
-After installing, you can just run `pdf-redact` from anywhere!
+Without activating the venv, use the venv Python directly:
+
+```bash
+.venv/bin/python main.py --help
+```
+
+**Optional:** install a `pdf-redact` command (requires an active venv):
+
+```bash
+pip install -e .
+pdf-redact --help
+```
 
 ## Usage
 
@@ -62,22 +72,22 @@ The tool now has **Smart Defaults**:
 
 **1. Redact transactions on a folder:**
 ```bash
-pdf-redact ./inputs/ --join -t -kl "Google One,GITHUB"
+python main.py ./inputs/ --join -t -kl "Google One,GITHUB"
 ```
 
 **2. Process specific files individually:**
 ```bash
-pdf-redact bank_statement.pdf -k keep_list.json
+python main.py bank_statement.pdf -k keep_list.json
 ```
 
 **3. Process a password-protected PDF:**
 ```bash
-pdf-redact locked.pdf -p mypassword
+python main.py locked.pdf -p mypassword
 ```
 
 **4. Redact transactions from an encrypted PDF:**
 ```bash
-pdf-redact locked.pdf -p mypassword --t -kl "Google One,GITHUB"
+python main.py locked.pdf -p mypassword --t -kl "Google One,GITHUB"
 ```
 
 ## Modular Architecture
